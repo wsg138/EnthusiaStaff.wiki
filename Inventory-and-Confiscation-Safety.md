@@ -14,18 +14,36 @@ operation complete because the player inventory appears correct.
 An inventory mutation follows this order:
 
 1. Capture the authoritative inventory revision, checksum, and before snapshot.
-2. Persist the operation intent and prepared replacement.
-3. Acquire the per-player, per-scope lease and fencing token.
-4. Claim the prepared patch for application.
-5. Re-read the live inventory and reject a stale or conflicting state.
-6. Apply the exact replacement on the owning Paper entity thread.
-7. Capture and verify the resulting checksum.
-8. Commit the new durable revision, audit event, and terminal operation state.
-9. Release the matching lease.
+2. In one database transaction, acquire the per-player, per-scope lease and
+   persist the operation, before snapshot, prepared patch, and audit event.
+3. Claim the prepared patch for application.
+4. Re-read the live inventory and reject a stale or conflicting state.
+5. Apply the exact replacement on the owning Paper entity thread.
+6. Capture and verify the resulting checksum.
+7. Commit the new durable revision, audit event, and terminal operation state.
+8. Release the matching lease.
 
 A stale worker cannot finalize work under an older fencing token. A replacement
 that conflicts with the authoritative revision or observed inventory is
 quarantined instead of being guessed or silently retried.
+
+## Durable preparation invariants
+
+Preparation validates that both supplied checksums match their snapshots before
+opening the transaction. Inside the transaction it:
+
+1. replays an existing operation only when its player, scope, backend, actor,
+   case, type, revision, checksums, and changed slots still match;
+2. verifies restoration reservations and required network-wide offline state;
+3. locks and verifies the authoritative profile and current observation;
+4. rejects a stale revision or an existing blocking patch;
+5. acquires the lease and fencing token;
+6. inserts the operation, before snapshot, pending patch, and audit event.
+
+Each insert must affect exactly one row. A serialization, constraint, row-count,
+or audit failure rolls back the entire transaction, including the newly
+acquired lease. A reused idempotency key with different mutation evidence is a
+conflict, not a successful replay.
 
 The patch row and its operation row advance as a checked pair. They retain the
 same operation, profile, and fencing token. `PENDING`, `APPLYING`, and
