@@ -27,6 +27,13 @@ A stale worker cannot finalize work under an older fencing token. A replacement
 that conflicts with the authoritative revision or observed inventory is
 quarantined instead of being guessed or silently retried.
 
+The patch row and its operation row advance as a checked pair. They retain the
+same operation, profile, and fencing token. `PENDING`, `APPLYING`, and
+`QUARANTINED` match directly; an `APPLIED` patch pairs with a `COMMITTED`
+operation. A direct finalization from `PENDING`, a partial row update, or any
+state or fence divergence rolls back instead of repairing one row from the
+other.
+
 ## Online and queued edits
 
 For an online edit, the target inventory is authoritative and Bukkit mutations
@@ -64,16 +71,22 @@ partially repaired binding can create an item-loss or duplication path.
 
 Operators should interpret the patch states as follows:
 
-| State | Meaning |
-| --- | --- |
-| `PENDING` | Durable replacement exists but has not been claimed for application. |
-| `APPLYING` | A worker owns the current fence and may be changing or verifying the live inventory. |
-| `APPLIED` | The replacement and durable profile revision were verified and committed. |
-| `QUARANTINED` | Evidence was stale, conflicting, incomplete, or otherwise unsafe to finalize automatically. |
+| Patch state | Operation state | Meaning |
+| --- | --- | --- |
+| `PENDING` | `PENDING` | Durable replacement exists but has not been claimed for application. |
+| `APPLYING` | `APPLYING` | A worker owns the current fence and may be changing or verifying the live inventory. |
+| `APPLIED` | `COMMITTED` | The replacement and durable profile revision were verified and committed. |
+| `QUARANTINED` | `QUARANTINED` | Evidence was stale, conflicting, incomplete, or otherwise unsafe to finalize automatically. |
 
 An expired lease permits a recovery worker to reclaim the operation with a new
 fencing token. It does not prove that an external mutation did or did not
 happen.
+
+Quarantine releases the matching lease but the durable patch continues to
+block destructive work for that player and scope. Current pre-release builds
+have no automatic quarantine-clear path. Keep the operation blocked and
+escalate it for privileged recovery; do not delete rows or change states and
+tokens manually.
 
 ## Incident response
 
@@ -91,7 +104,8 @@ When an inventory operation is incomplete:
 Never delete the journal, release an unknown lease, overwrite a newer
 inventory revision, or restore confiscated contents from an unbound snapshot.
 
-See the
+See the source-controlled
+[inventory safety guide](https://github.com/wsg138/EnthusiaStaff/blob/section/plugin/docs/inventory-safety.md),
 [inventory and economy fencing decision](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/decisions/0006-fenced-inventory-and-economy-operations.md),
 [database model](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/database.md),
 and [[Recovery and Troubleshooting]].
