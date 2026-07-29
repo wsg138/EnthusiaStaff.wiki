@@ -16,6 +16,8 @@ network proxy, with MariaDB as the durable source of truth.
 - [[Development Setup]] lists the supported development prerequisites.
 - [[Build and Testing]] describes the mandatory clean build and MariaDB
   Testcontainers validation.
+- [[Inventory and Confiscation Safety]] explains fenced inventory changes,
+  case-linked snapshots, queued recovery, and quarantine.
 - [Repository documentation](https://github.com/wsg138/EnthusiaStaff/tree/main/docs)
   contains the source-controlled technical specifications and recovery
   runbooks.

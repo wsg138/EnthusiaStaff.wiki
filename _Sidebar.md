@@ -8,6 +8,7 @@
 - [[Configuration]]
 - [[Commands and Permissions]]
 - [[Punishment System]]
+- [[Inventory and Confiscation Safety]]
 - [[LiteBans Migration]]
 - [[Shadow Mode and Cutover]]
 - [[Recovery and Troubleshooting]]

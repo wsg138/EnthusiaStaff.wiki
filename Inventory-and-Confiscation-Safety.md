@@ -1,0 +1,97 @@
+# Inventory and Confiscation Safety
+
+Inventory edits and case-linked confiscations are destructive workflows. Treat
+their MariaDB journals, snapshots, leases, fencing tokens, and quarantine
+records as one integrity boundary. Do not bypass a stage or manually mark an
+operation complete because the player inventory appears correct.
+
+> **Pre-release status:** The journal and MariaDB recovery paths have automated
+> coverage, but live multi-backend Paper staging is still required before these
+> workflows are production-ready.
+
+## Safety model
+
+An inventory mutation follows this order:
+
+1. Capture the authoritative inventory revision, checksum, and before snapshot.
+2. Persist the operation intent and prepared replacement.
+3. Acquire the per-player, per-scope lease and fencing token.
+4. Claim the prepared patch for application.
+5. Re-read the live inventory and reject a stale or conflicting state.
+6. Apply the exact replacement on the owning Paper entity thread.
+7. Capture and verify the resulting checksum.
+8. Commit the new durable revision, audit event, and terminal operation state.
+9. Release the matching lease.
+
+A stale worker cannot finalize work under an older fencing token. A replacement
+that conflicts with the authoritative revision or observed inventory is
+quarantined instead of being guessed or silently retried.
+
+## Online and queued edits
+
+For an online edit, the target inventory is authoritative and Bukkit mutations
+run on the target's entity scheduler. The durable patch is prepared before the
+live inventory changes.
+
+If the target leaves after preparation, the patch remains durable. Login
+recovery claims the patch and compares the loaded inventory with both the
+expected before checksum and prepared replacement checksum before allowing
+interaction. An already-applied replacement can be finalized idempotently;
+unrelated inventory contents enter quarantine.
+
+Offline editing additionally requires network-wide offline proof, the
+configured owning backend, the expected scope, and an unchanged durable
+revision. If those proofs are incomplete, direct replacement is not safe.
+
+## Case-linked confiscation
+
+Confiscation is separate from ordinary inventory editing:
+
+- the case, target, actor, profile, scope, operation, patch, and asset snapshots
+  remain bound together;
+- selected nested item paths and fingerprints must still match at commit time;
+- the durable confiscated-asset snapshot exists before items are removed;
+- restoration reserves eligible snapshots for one restoration operation;
+- restoration completes only after its replacement patch is verified and the
+  source confiscation is durably committed;
+- duplicate restoration requests replay the same result instead of granting
+  the items again.
+
+Do not edit confiscated snapshot rows or reservation markers by hand. A
+partially repaired binding can create an item-loss or duplication path.
+
+## Recovery states
+
+Operators should interpret the patch states as follows:
+
+| State | Meaning |
+| --- | --- |
+| `PENDING` | Durable replacement exists but has not been claimed for application. |
+| `APPLYING` | A worker owns the current fence and may be changing or verifying the live inventory. |
+| `APPLIED` | The replacement and durable profile revision were verified and committed. |
+| `QUARANTINED` | Evidence was stale, conflicting, incomplete, or otherwise unsafe to finalize automatically. |
+
+An expired lease permits a recovery worker to reclaim the operation with a new
+fencing token. It does not prove that an external mutation did or did not
+happen.
+
+## Incident response
+
+When an inventory operation is incomplete:
+
+1. Stop repeated edits or restoration attempts for the affected player.
+2. Record the case, operation, patch, profile, scope, and owning backend IDs.
+3. Inspect both operation and patch states, their fencing tokens, the current
+   lease, before snapshot, expected checksum, replacement checksum, durable
+   profile revision, audit event, and quarantine record.
+4. Compare the live inventory only through an approved recovery workflow.
+5. Replay a documented idempotent stage when the evidence proves it is safe.
+6. Quarantine ambiguity and preserve all evidence for privileged review.
+
+Never delete the journal, release an unknown lease, overwrite a newer
+inventory revision, or restore confiscated contents from an unbound snapshot.
+
+See the
+[inventory and economy fencing decision](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/decisions/0006-fenced-inventory-and-economy-operations.md),
+[database model](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/database.md),
+and [[Recovery and Troubleshooting]].
