@@ -4,6 +4,8 @@
 - [[Architecture]]
 - [[Development Setup]]
 - [[Build and Testing]]
+- [[Installation]]
+- [[Configuration]]
 
 ## Source of truth
 
