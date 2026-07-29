@@ -67,6 +67,28 @@ Confiscation is separate from ordinary inventory editing:
 Do not edit confiscated snapshot rows or reservation markers by hand. A
 partially repaired binding can create an item-loss or duplication path.
 
+## Runtime workflow boundaries
+
+The Paper implementation keeps user-interface decisions separate from durable
+recovery stages:
+
+1. Viewer, permission, target, slot, page, and nested-selection checks run
+   before a mutation is planned.
+2. Durable start and lease renewal establish continued ownership of both
+   inventory and Currency movement locks.
+3. Restoration or confiscation planning verifies the captured revision,
+   selected fingerprints, and snapshot checksums before preparing a patch.
+4. Patch preparation and claim establish the current fencing token before
+   Paper state can change.
+5. Apply, rollback, quarantine, and finalization are distinct stages so an
+   exception cannot be mistaken for a committed operation.
+6. Disconnect handling either cancels before durability or leaves a durable
+   patch for bounded login recovery.
+
+These boundaries describe one state machine, not independent shortcuts.
+Operators must still use the durable operation and patch rows together when
+diagnosing an incident.
+
 ## Recovery states
 
 Operators should interpret the patch states as follows:
@@ -105,7 +127,7 @@ Never delete the journal, release an unknown lease, overwrite a newer
 inventory revision, or restore confiscated contents from an unbound snapshot.
 
 See the source-controlled
-[inventory safety guide](https://github.com/wsg138/EnthusiaStaff/blob/section/plugin/docs/inventory-safety.md),
+[inventory safety guide](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/inventory-safety.md),
 [inventory and economy fencing decision](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/decisions/0006-fenced-inventory-and-economy-operations.md),
 [database model](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/database.md),
 and [[Recovery and Troubleshooting]].
