@@ -6,6 +6,12 @@
 - [[Build and Testing]]
 - [[Installation]]
 - [[Configuration]]
+- [[Commands and Permissions]]
+- [[Punishment System]]
+- [[LiteBans Migration]]
+- [[Shadow Mode and Cutover]]
+- [[Recovery and Troubleshooting]]
+- [[Integrations]]
 
 ## Source of truth
 
