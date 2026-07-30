@@ -1,94 +1,135 @@
 # Recovery and Troubleshooting
 
-Recovery must preserve evidence and prove external state. Do not delete journal
-rows, force state transitions, release unknown leases, or retry destructive
-operations manually without understanding the durable operation record.
+Recovery starts by preserving evidence and stopping conflicting work. It does
+not start by retrying the same destructive command.
 
 ## First response
 
-1. Stop the affected destructive capability or player traffic.
-2. Record runtime mode, health output, correlation IDs, and affected case or
-   operation IDs.
-3. Preserve MariaDB, proxy, backend, outbox, and provider evidence.
-4. Identify the authoritative owner of the affected state.
-5. Determine whether the operation is safely replayable, already committed,
-   compensated, or ambiguous.
-6. Resume only a documented idempotent stage; quarantine ambiguity.
+1. Stop repeated actions for the affected player, case, asset, or provider.
+2. Record exact time, backend, actor, target UUID, and visible error.
+3. Record case, sanction, report, draft, operation, patch, migration, message,
+   and session IDs that apply.
+4. Run `/estaff status`.
+5. Run the narrowest relevant verify command, then `/estaff verify full` if
+   needed.
+6. Preserve logs and sanitized stack traces.
+7. Identify whether authoritative state committed.
+8. Replay only a documented idempotent stage.
+9. Quarantine ambiguity.
 
-Never copy secrets, raw network addresses, private evidence, or database
-credentials into public issues or Wiki pages.
+## Operational modes
 
-## Common failures
+| Mode | Meaning |
+| --- | --- |
+| `BOOTSTRAP` | Configuration, schema, and integrations are being established |
+| `DEGRADED` | Safe reads remain; affected unsafe actions are disabled |
+| `SHADOW_MIGRATION` | LiteBans authoritative; EnthusiaStaff compares only |
+| `ACTIVE` | EnthusiaStaff authoritative |
+| `MAINTENANCE` | Sensitive writes/reconnect evidence suppressed for planned work |
+| `READ_ONLY_FAILURE` | Destructive work blocked pending recovery |
 
-### MariaDB unavailable
+Do not change mode merely to bypass an error.
 
-New punishments and destructive edits must stop. Do not authorize from a stale
-cache. Restore database connectivity, verify Flyway state, and allow durable
-workers to reclaim expired leases before enabling writes.
+## MariaDB unavailable
 
-### Schema checksum or future version
+Expected behavior: no new punishment or destructive edit. Safe status, history,
+and recovery inspection may remain.
 
-Remain in `READ_ONLY_FAILURE` or `BOOTSTRAP`. Do not edit Flyway history
-automatically. Compare the deployed artifact, migration files, and database
-history, then use a reviewed repair or rollback procedure.
+Check:
 
-### Paper–Velocity channel failure
+- Connection and TLS
+- Credential scope
+- Pool exhaustion
+- Schema version
+- Migration checksum
+- Database time
+- Long-running transactions
+- Lease/recovery worker backlog
 
-There is no cleartext fallback. Check key/trust-store paths, password
-environments, certificate validity, SAN/host match, per-backend HMAC secrets,
-allowlist identity, and listener reachability. Durable outbox messages must
-remain pending until authenticated delivery returns.
+Do not point the plugin at a different database as an emergency shortcut.
 
-### Inventory or economy operation incomplete
+## Schema checksum or future version
 
-Inspect the operation state, lease owner and fencing token, before snapshot,
-prepared replacement or removal plan, provider result, verification checksum,
-and quarantine reason. Do not unlock or mark terminal unless exact state is
-proved. Ambiguous external effects require privileged recovery.
+Stop startup or unsafe work. Verify that the migration files match the exact
+artifact. Do not repair the Flyway/Liquibase history table manually without an
+approved database recovery plan.
 
-### Outbox delivery stalled
+## Paper–Velocity channel failure
 
-Check due time, attempt count, current lease, last sanitized error, circuit
-state, destination configuration, and dead-letter state. Acknowledgement means
-the consumer durably recorded the result, not merely that a network request
-succeeded.
+New network sanctions must not be accepted when network enforcement cannot be
+proven. Check certificate chain, hostname, key/trust stores, server allowlist,
+protocol version, clock skew, replay rejection, queue bounds, and reconnect
+backoff.
 
-### Migration mismatch
+An online player must not be required as message transport.
+
+## Punishment command timed out
+
+Do not immediately re-run. Look up the idempotency/case/draft result. A client
+timeout may occur after durable commit. Repeating with changed evidence can
+create a conflict; repeating with the same key should replay the original
+result.
+
+## Inventory or economy operation incomplete
+
+Stop all edits and transfers for the target/scope. Inspect the operation and
+patch as one state machine, including fences, lease, snapshots, checksums,
+provider result, and audit. See [[Inventory and Confiscation Safety]].
+
+## Staff mode restoration failure
+
+Keep the staff member out of normal gameplay. Preserve the original session
+snapshot. Do not overwrite it by toggling staff mode repeatedly. Escalate to
+owner recovery.
+
+## Outbox delivery stalled
+
+Check:
+
+- Due time
+- Attempt count
+- Lease owner and fence
+- Sanitized last error
+- Circuit-breaker state
+- Destination configuration
+- Dead-letter state
+- Consumer acknowledgement
+
+A successful HTTP request is not necessarily a durable consumer acknowledgement.
+
+## Migration mismatch
 
 Keep LiteBans authoritative. Compare exact source IDs, checksums, timestamps,
-UUID mapping, active state, and protected identity evidence. Correct the source
-or implementation; do not edit durable mappings to force parity.
+UUID mapping, active state, expiration, and protected network identity. Correct
+the source interpretation or implementation; do not edit mappings to force
+parity.
 
 ## Emergency freeze after cutover
 
-If active authority is unsafe:
+If EnthusiaStaff authority is unsafe:
 
-```text
-/estaff cutover freeze CONFIRM-READ-ONLY-FAILURE <incident reason>
-```
+1. Enter `READ_ONLY_FAILURE` using the approved Founder command.
+2. Stop traffic and destructive actions.
+3. Identify every post-cutover sanction and asset operation.
+4. Reconcile into one selected authority.
+5. Resolve incomplete operations.
+6. Prove parity and command ownership.
+7. Re-enable exactly one authority.
 
-Then keep traffic stopped, identify every post-cutover sanction, reconcile it
-into the selected authority, resolve incomplete asset operations, prove parity,
-and enable exactly one authority before reopening.
+There is intentionally no automatic failback to LiteBans.
 
-There is intentionally no automatic transition from `READ_ONLY_FAILURE` back
-to LiteBans. Automatic failback could lose post-cutover sanctions.
-
-## Evidence for support
+## Support evidence
 
 Provide sanitized:
 
-- exact application commit and artifact hash;
-- Java, Paper, Velocity, and MariaDB versions;
-- operational mode and health categories;
-- case, operation, migration-run, or message IDs;
-- timestamps and bounded sanitized errors;
-- reproduction steps and whether the issue survived restart.
+- Exact source commit and artifact hashes
+- Java, Paper, Velocity, and MariaDB versions
+- Operational mode and health categories
+- Stable case/operation/message IDs
+- Timestamps
+- Bounded sanitized errors
+- Reproduction steps
+- Whether restart changed the behavior
 
-Do not provide secrets, raw IP addresses, private messages, staff notes,
-confiscated contents, or appeal evidence unless using an approved private
-incident channel.
-
-See the
-[rollback runbook](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/rollback.md)
-and [database model](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/database.md).
+Do not provide secrets, raw addresses, private messages, coordinates, staff
+notes, confiscated contents, or appeal media in ordinary support channels.

@@ -3,57 +3,61 @@
 ## Prerequisites
 
 - Git
-- JDK 21
-- A Docker Engine reachable from the shell running Gradle
-- Docker API 1.44 or newer
-
-The checked-in Gradle wrapper supplies the build tool. A system-wide Gradle
-installation is not required.
+- Java 21 JDK
+- Docker with a working daemon for MariaDB Testcontainers
+- An IDE with Gradle support
+- Access to any required private compile-only provider APIs
+- No production secrets in the development checkout
 
 ## Checkout
 
-Clone the repository and enter its root:
-
-```shell
+```bash
 git clone https://github.com/wsg138/EnthusiaStaff.git
 cd EnthusiaStaff
+git fetch --all --tags --prune
 ```
 
-Use the repository's current development branch when contributing and keep
-unrelated local files, secrets, private dependency jars, server directories,
-and generated artifacts outside commits.
+Create feature branches from the latest applicable `main`. Do not commit
+directly to `main`, merge automatically, publish releases, deploy, or change
+production data.
 
-## Java verification
+## Java
 
-Confirm that Java 21 is active:
-
-```shell
+```bash
 java -version
+./gradlew --version
 ```
 
-The build compiles with Java 21, enables all compiler lint warnings, and treats
-warnings as errors.
+Both must use Java 21. Compilation uses `-Xlint:all -Werror`.
 
-## Docker verification
+## Docker
 
-Confirm that Docker is reachable before running the complete test suite:
-
-```shell
-docker version
-docker ps
-```
-
-Integration tests create temporary MariaDB containers and rely on
-Testcontainers for cleanup. Inspect containers before manually removing
-anything so unrelated development services are not affected.
+Run a simple container and confirm Testcontainers can reach the daemon. MariaDB
+integration tests are part of meaningful validation, not optional decoration.
 
 ## Local configuration
 
-Production credentials, database passwords, HMAC keys, AES keys, certificates,
-and private integration artifacts must not be committed. Use environment
-variables or the platform's secret store as documented by the relevant runtime
-configuration.
+- Copy example files; do not edit tracked defaults with secrets.
+- Use disposable MariaDB schemas.
+- Generate local TLS material.
+- Use non-production webhook destinations or disable them.
+- Keep private jars under ignored local paths.
+- Never commit `.env`, credentials, runtime folders, databases, logs, or build
+  output.
 
-See [[Build and Testing]] for validation commands and the
-[development document](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/development.md)
-for the source-controlled workflow.
+## Workspace boundaries
+
+Related plugins remain separate Git repositories even when arranged under one
+workspace. Do not flatten histories or push `wsg138` work to unrelated
+BadgersMC remotes.
+
+## Documentation changes
+
+Wiki source lives in `docs/wiki/pages`. Run:
+
+```bash
+python scripts/wiki/validate_wiki.py
+```
+
+The live Wiki is published manually after the main-repository pull request is
+approved and merged.

@@ -1,79 +1,105 @@
 # Shadow Mode and Cutover
 
+Shadow mode proves that EnthusiaStaff reaches the same enforcement decisions as
+LiteBans without enforcing them.
+
 ## Shadow mode
 
-`SHADOW_MIGRATION` is non-authoritative. LiteBans continues enforcing bans,
-mutes, and IP bans while EnthusiaStaff imports and compares the outcomes it
-would produce.
+Default duration: exactly **168 continuous hours**.
 
-Ordinary cutover requires:
+During shadow:
 
-- at least 168 hours of uninterrupted observation;
-- at least seven successful summary runs;
-- no gap longer than 26 hours;
-- zero failed or mismatching run after the window begins;
-- complete comparison rows for every accepted run.
+- LiteBans remains authoritative.
+- EnthusiaStaff mirrors new and imported punishment state.
+- EnthusiaStaff calculates expected login, mute, and network decisions.
+- The decisions are compared and recorded.
+- Daily summaries are produced.
+- EnthusiaStaff does not enforce.
+- EnthusiaStaff does not write to LiteBans.
+- Old jars remain installed.
 
-Failure or mismatch resets the uninterrupted window. Time in `MAINTENANCE`
-does not count. Frequent short-interval runs cannot substitute for daily
-coverage.
+A restart, mismatch, invalid source snapshot, recovery blocker, or incomplete
+writer fence may require restarting the observation window according to policy.
 
-Each pass compares source/mapped counts, checksums, active state, UUID mapping,
-expiration, login denial, mute decisions, and protected-identity IP-ban
-decisions.
+## Mismatch categories
+
+Compare at minimum:
+
+- Source and target counts
+- External IDs
+- UUID/name mapping
+- Active/expired state
+- Issue time
+- Exact expiration
+- Ban login decision
+- Mute/chat decision
+- Network/IP decision
+- New punishments created during shadow
+- Duplicate and skipped records
+- Recovery/quarantine state
+
+Do not waive a mismatch because the total count is “close.”
+
+## Founder override
+
+Founder may waive only the time or cadence requirement where policy allows.
+Founder may not waive:
+
+- Unresolved mismatch
+- Recovery/quarantine blocker
+- Final import failure
+- Writer fencing failure
+- Ambiguous identity/network mapping
+- Inability to prove exactly one authority
 
 ## Cutover prerequisites
 
-- Verified backups and a tested restore procedure
-- A passing uninterrupted shadow window
-- Authenticated persistent-channel connections from every required backend
-- Required database, network identity, and enabled-service secrets
-- Zero unresolved recovery/quarantine work, dead letters, incomplete
-  inventory/economy operations, or pending restoration reservations
-- A reviewed rollback procedure with legacy artifacts retained
+- Full shadow window complete
+- No unresolved mismatch
+- Final source snapshot available
+- Application and migration schemas healthy
+- Paper and Velocity backends healthy
+- Network channel healthy
+- Required providers healthy or explicitly disabled
+- Recovery queues clear
+- Commands owned by expected plugins
+- Backups and rollback instructions verified
+- Exact commit and jar hashes recorded
+- Staff and maintenance communication ready
 
 ## Maintenance procedure
 
-1. Stop player traffic and legacy punishment writes.
-2. Record `/estaff cutover status`.
-3. Enter the write fence with `/estaff cutover maintenance`.
-4. Prove both legacy and new punishment commands reject writes.
-5. Run `/estaff migration final`.
-6. Re-run `/estaff cutover status` and stop on any non-window blocker.
-7. Activate with `/estaff cutover activate CONFIRM-ACTIVE-CUTOVER`.
-8. Verify the durable cutover ID, linked final run, `ACTIVE` mode, authenticated
-   backends, login denial, mute enforcement, and a normal login.
-9. Observe recovery queues, dead letters, latency, and runtime health before
-   returning traffic.
+1. Enter scheduled maintenance.
+2. Stop player traffic and suppress reconnect-based alt evidence.
+3. Freeze LiteBans and EnthusiaStaff writers as designed.
+4. Take final backups.
+5. Run final import.
+6. Reconcile counts, active state, UUID, expiration, login, mute, and network
+   decisions.
+7. Block activation on any mismatch.
+8. Transactionally switch EnthusiaStaff to `ACTIVE`.
+9. Verify one authoritative writer and one enforcement path.
+10. Test disposable ban/mute/login/chat cases.
+11. Reopen traffic gradually.
+12. Monitor recovery, outbox, database, and channel health.
+13. Remove old jars only after the approved post-cutover checkpoint.
 
-Activation locks operational state, reassembles evidence inside the final
-transaction, appends audit, and reports success only after commit.
+## Abort before activation
 
-## Override and abort
+Before EnthusiaStaff becomes authoritative, aborting returns to LiteBans and
+requires a fresh shadow window as defined by policy.
 
-A Founder override can waive only the duration and cadence requirement:
+## Emergency after activation
 
-```text
-/estaff cutover override I_UNDERSTAND_CUTOVER_BLOCKERS <incident reason>
-```
+If post-cutover authority is unsafe, enter `READ_ONLY_FAILURE` and stop
+destructive work. Do not automatically switch back to LiteBans; post-cutover
+sanctions may exist only in EnthusiaStaff.
 
-It cannot waive mismatches, unresolved operations, an active migration, absent
-maintenance fencing, or a missing final run.
+Reconcile every post-cutover action into the selected authority before
+reopening.
 
-Before activation, abort safely with:
+## Old plugin removal
 
-```text
-/estaff cutover abort CONFIRM-ABORT-MAINTENANCE <reason>
-```
-
-This returns to `SHADOW_MIGRATION`, preserves imported records, and resets the
-shadow window.
-
-Do not remove LiteBans or compatibility jars during cutover. Jar removal is a
-separate post-acceptance operation.
-
-Source runbooks:
-
-- [Shadow mode](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/shadow-mode.md)
-- [Cutover](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/cutover.md)
-- [Rollback](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/rollback.md)
+The goals identify old jars for removal after successful cutover. Removal is
+manual and server-specific. Verification may report duplicates but must never
+delete jars.

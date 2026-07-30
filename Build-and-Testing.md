@@ -1,75 +1,113 @@
 # Build and Testing
 
-## Complete validation
-
-Run the clean validation from the repository root.
+## Complete local validation
 
 Windows:
 
 ```powershell
-.\gradlew.bat --no-daemon --no-build-cache --no-configuration-cache --rerun-tasks clean test check runtimeJars
+.\gradlew.bat clean test check runtimeJars
 ```
 
-Linux and macOS:
+Linux/macOS:
 
-```shell
-./gradlew --no-daemon --no-build-cache --no-configuration-cache --rerun-tasks clean test check runtimeJars
+```bash
+./gradlew clean test check runtimeJars
 ```
 
-Docker must be reachable for this run. MariaDB Testcontainers tests are
-mandatory; a run that skips them is not a complete validation.
+This must build the two runtime jars, run unit and integration tests, and
+perform configured verification tasks.
 
-## Deployable artifacts
+## Runtime artifacts
 
-The `runtimeJars` task creates exactly two deployable plugin artifacts:
+Expected deployables:
 
-- `paper/build/libs/EnthusiaStaff-Paper-<version>.jar`
-- `velocity/build/libs/EnthusiaStaff-Velocity-<version>.jar`
+```text
+paper/build/libs/EnthusiaStaff-Paper-<version>.jar
+velocity/build/libs/EnthusiaStaff-Velocity-<version>.jar
+```
 
-The `integration-tests` module and ordinary module jars are not deployment
-artifacts. Build directories, reports, downloaded dependencies, analyzer
-caches, and container data must not be committed.
+Inspect jar contents for:
 
-## Focused development checks
+- Exactly the intended entrypoint and resources
+- No provider-owned API duplication
+- No private jars
+- No secrets or local configuration
+- No test fixtures or development servers
+- Correct service metadata
 
-Use the narrowest relevant module test while implementing a change, then run
-the complete clean validation before merging a checkpoint. Examples:
+## Focused checks
 
-```shell
-./gradlew :common:test
+Use focused module tests while developing, then rerun the full build before a
+checkpoint.
+
+Examples:
+
+```bash
 ./gradlew :domain:test
 ./gradlew :persistence:test
+./gradlew :protocol:test
+./gradlew :paper:test
+./gradlew :velocity:test
 ./gradlew :integration-tests:test
 ```
 
-Do not treat a successful compile as evidence that transaction, recovery, or
-container-backed behavior passed.
+Do not claim a test passed unless the exact command ran successfully at the
+exact reviewed commit.
+
+## Test categories
+
+Required coverage includes:
+
+- Punishment ladder, decay, combined sanctions, removal, overturn
+- Every rank boundary, especially Developer denial
+- Alt inheritance and exceptions
+- Inventory concurrency, revisions, offline patches, restoration
+- Economy rollback and uncertain provider outcomes
+- Staff mode crash/reconnect and item leakage
+- Vanish hierarchy and provider visibility
+- Freeze restrictions and reconnect
+- Discord/network outbox lease, retry, circuit breaking
+- LiteBans dry run, rerun, shadow mismatch, cutover
+- Website auth, codes, appeals, uploads, privacy
+- Database/network/partial failure injection
+
+## Coverage targets
+
+Authoritative goals specify:
+
+- Critical code: 80% line / 70% branch
+- Overall Java: 70% line / 60% branch
+
+Getter-only or assertion-free tests do not satisfy the intent.
 
 ## Static analysis
 
-Codacy uses the repository's checked-in `ruleset.xml` for PMD. Findings are
-handled in this order:
+The target is Codacy grade A with zero unresolved first-party findings. Do not
+achieve that by disabling tools, excluding source, blanket suppressing, or
+lowering thresholds. Narrow suppressions require documented false-positive
+evidence.
 
-1. correctness, security, concurrency, transaction, recovery, resource
-   ownership, and data integrity;
-2. excessive complexity and oversized responsibilities;
-3. meaningful duplication;
-4. maintainability and style;
-5. demonstrated analyzer mistakes.
+## Staging
 
-Rules and first-party source are not disabled to improve a grade. A finding is
-ignored only after its exact report is shown to be incorrect or inapplicable
-and the reason is recorded.
+Automated tests cannot prove:
 
-## Review evidence
+- Real Paper/Leaf event ordering
+- Real Velocity backend transitions
+- Provider classloader compatibility
+- Geyser/Bedrock GUI behavior
+- Voice/chat recipient behavior
+- Live certificate rotation
+- Multi-staff inventory viewers
+- Production-like load and crash windows
+- 168-hour shadow parity
 
-A merge checkpoint should record:
+Record staging evidence with commit, jar hashes, configuration version,
+environment versions, steps, results, and logs.
 
-- exact commit tested;
-- Java version;
-- clean build result;
-- test, suite, failure, error, and skip counts;
-- MariaDB Testcontainers tests actually executed;
-- runtime artifact hashes;
-- local and hosted analyzer results;
-- unresolved review findings and staging limitations.
+## Wiki validation
+
+```bash
+python scripts/wiki/validate_wiki.py
+```
+
+Wiki checks run separately from Java tests and must pass before publishing.

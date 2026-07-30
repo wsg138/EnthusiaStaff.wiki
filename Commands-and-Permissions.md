@@ -1,103 +1,149 @@
 # Commands and Permissions
 
-All EnthusiaStaff permission nodes default to `false`. Bukkit permissions
-control command discovery and early feedback, but application services
-reauthorize every privileged state change. Granting a command node cannot
-override rank restrictions such as Developer's read-only punishment policy.
+All declared EnthusiaStaff permission nodes default to `false`. Bukkit
+permissions control command discovery and early denial, but authoritative
+services must recheck rank and action authority before every mutation.
+
+> **Registered does not mean production-ready.** This page records current
+> Paper command metadata and known planned commands. Check [[Implementation Status]] for completeness and staging status.
 
 ## Registered Paper commands
 
-| Command | Purpose | Primary permission |
-| --- | --- | --- |
-| `/estaff <status\|verify\|reload>` | Runtime status, verification, and configuration reload | `enthusiastaff.status`; subcommands apply their own checks |
-| `/punish <player> [reason-id]` | Central punishment workflow | `enthusiastaff.punish` |
-| `/punish resume <player>` | Resume the actor's durable review draft | `enthusiastaff.punish` |
-| `/ban`, `/mute`, `/warn`, `/kick` | Open the same workflow filtered by sanction type | `enthusiastaff.punish` |
-| `/ipban` | Open the network-ban-filtered workflow | `enthusiastaff.punish.ip` |
-| `/removepunishment` | End, reduce, revoke, or overturn while retaining audit | `enthusiastaff.remove` plus action permission |
-| `/unban`, `/unmute` | End the latest matching active sanction | `enthusiastaff.remove` |
-| `/removewarning`, `/unwarn` | Revoke the latest warning while retaining history | `enthusiastaff.remove` |
-| `/report` | Submit a private player report with recent context | No Bukkit node declared |
-| `/reports` | Open staff report management | `enthusiastaff.reports.manage` |
-| `/freeze`, `/unfreeze` | Apply or release a durable investigation freeze | `enthusiastaff.freeze` |
-| `/staff` | Enter or leave durable staff mode | `enthusiastaff.staffmode` |
-| `/vanish` | Toggle durable rank-aware vanish | `enthusiastaff.vanish` |
-| `/staffchat` | Toggle the configured RoseChat staff channel | `enthusiastaff.staffchat` |
-| `/client` | Inspect or save a point-in-time client evidence snapshot | `enthusiastaff.client` |
-| `/invsee`, `/endersee` | Inspect live or offline inventory state | `enthusiastaff.inventory.view` |
-| `/inspect` | Open staff inspection and case-linked asset actions | `enthusiastaff.inspect` |
-| `/case restoreitems <case-id>` | Start Founder-authorized confiscated-item restoration | `enthusiastaff.case.restoreitems` |
+| Command | Usage | Purpose | Primary permission |
+| --- | --- | --- | --- |
+| `/estaff` | `/estaff <status\|verify\|reload>` | Status, verification, and reload | `enthusiastaff.status`; subcommands check their own nodes |
+| `/punish` | `/punish <player> [reason-id]` or `/punish resume <player>` | Central punishment workflow | `enthusiastaff.punish` |
+| `/ban` | `/ban <player> [reason-id]` | Ban-filtered central workflow | `enthusiastaff.punish` |
+| `/mute` | `/mute <player> [reason-id]` | Mute-filtered central workflow | `enthusiastaff.punish` |
+| `/warn` | `/warn <player> [reason-id]` | Warning-filtered central workflow | `enthusiastaff.punish` |
+| `/kick` | `/kick <player> [reason-id]` | Kick-filtered central workflow | `enthusiastaff.punish` |
+| `/ipban` | `/ipban <player> [reason-id]` | Network-ban-filtered workflow | `enthusiastaff.punish.ip` |
+| `/removepunishment` | `/removepunishment <player\|case> <action> [expiration] <reason> [CONFIRM]` | Change or overturn while retaining audit | `enthusiastaff.remove` plus action node |
+| `/unban` | `/unban <player\|case> <reason> [CONFIRM]` | End latest active ban | `enthusiastaff.remove` |
+| `/unmute` | `/unmute <player\|case> <reason> [CONFIRM]` | End latest active mute | `enthusiastaff.remove` |
+| `/removewarning` | `/removewarning <player\|case> <reason> [CONFIRM]` | Revoke latest warning | `enthusiastaff.remove` |
+| `/unwarn` | Same as `/removewarning` | Warning removal alias | `enthusiastaff.remove` |
+| `/report` | `/report <player\|uuid> <reason-id> <description>` | Submit private report | No Bukkit permission declared |
+| `/reports` | `/reports` | Staff report management | `enthusiastaff.reports.manage` |
+| `/freeze` | `/freeze <player> <reason>` | Apply durable investigation freeze | `enthusiastaff.freeze` |
+| `/unfreeze` | `/unfreeze <player> <reason> CONFIRM` | Release freeze | `enthusiastaff.freeze` |
+| `/staff` | `/staff` | Toggle durable staff mode | `enthusiastaff.staffmode` |
+| `/vanish` | `/vanish` | Toggle rank-aware vanish | `enthusiastaff.vanish` |
+| `/staffchat` | `/staffchat` | Toggle RoseChat staff channel | `enthusiastaff.staffchat` |
+| `/client` | `/client <player\|uuid> [save CONFIRM]` | Inspect or save client evidence | `enthusiastaff.client` |
+| `/invsee` | `/invsee <player\|uuid>` | View/edit inventory as authorized | `enthusiastaff.inventory.view` |
+| `/endersee` | `/endersee <player\|uuid>` | View/edit Ender chest as authorized | `enthusiastaff.inventory.view` |
+| `/inspect` | `/inspect <player>` | Player inspector and case-linked actions | `enthusiastaff.inspect` |
+| `/case` | `/case restoreitems <case-id>` | Confiscated-item restoration | `enthusiastaff.case.restoreitems` |
 
-The command registry is still incomplete. `/history`, `/alts`, `/alt`, and
-`/fakebase` are required by the project specification but are not currently
-registered and must not be documented as available.
+## Required but not currently registered
 
-## Permission groups
+The goals require these commands, but current Paper metadata does not register
+them:
 
-### Read and diagnostics
+- `/history`
+- `/alts`
+- `/alt`
+- `/fakebase`
 
-- `enthusiastaff.status`
-- `enthusiastaff.verify`
-- `enthusiastaff.reload`
-- `enthusiastaff.diagnostics`
-- `enthusiastaff.punishment.read`
-- `enthusiastaff.case.read`
-- `enthusiastaff.alerts`
+Do not add them to staff training as usable commands until registration,
+authorization, behavior, and staging verification are complete.
 
-### Punishment creation and change
+## Permission nodes
 
-- `enthusiastaff.punish`
-- `enthusiastaff.punish.configured`
-- `enthusiastaff.punish.ip`
-- `enthusiastaff.punish.custom-duration`
-- `enthusiastaff.punish.custom-combination`
-- `enthusiastaff.remove`
-- `enthusiastaff.remove.lower`
-- `enthusiastaff.remove.raise`
-- `enthusiastaff.remove.custom-duration`
-- `enthusiastaff.remove.end`
-- `enthusiastaff.remove.revoke`
-- `enthusiastaff.remove.request-overturn`
-- `enthusiastaff.remove.full-overturn`
-- `enthusiastaff.remove.approve-overturn`
+### Read, status, and diagnostics
 
-### Staff and investigation
+```text
+enthusiastaff.status
+enthusiastaff.verify
+enthusiastaff.reload
+enthusiastaff.diagnostics
+enthusiastaff.punishment.read
+enthusiastaff.case.read
+enthusiastaff.alerts
+```
 
-- `enthusiastaff.reports.manage`
-- `enthusiastaff.freeze`
-- `enthusiastaff.freeze.chat`
-- `enthusiastaff.staffmode`
-- `enthusiastaff.vanish`
-- `enthusiastaff.staffchat`
-- `enthusiastaff.client`
-- `enthusiastaff.inventory.view`
-- `enthusiastaff.inventory.edit`
-- `enthusiastaff.inspect`
+### Punishment creation
 
-### Asset and recovery authority
+```text
+enthusiastaff.punish
+enthusiastaff.punish.configured
+enthusiastaff.punish.ip
+enthusiastaff.punish.custom-duration
+enthusiastaff.punish.custom-combination
+```
 
-- `enthusiastaff.confiscate.economy`
-- `enthusiastaff.confiscate.items`
-- `enthusiastaff.case.restoreitems`
-- `enthusiastaff.market.restrict`
-- `enthusiastaff.reputation.restrict`
-- `enthusiastaff.owner.recovery`
+### Punishment changes
 
-## Rank aggregates
+```text
+enthusiastaff.remove
+enthusiastaff.remove.lower
+enthusiastaff.remove.raise
+enthusiastaff.remove.custom-duration
+enthusiastaff.remove.end
+enthusiastaff.remove.revoke
+enthusiastaff.remove.request-overturn
+enthusiastaff.remove.full-overturn
+enthusiastaff.remove.approve-overturn
+```
 
-| Rank node | Intended authority |
-| --- | --- |
-| `enthusiastaff.rank.developer` | Diagnostics and non-punishment staff tools; punishment, case, and report reads only |
-| `enthusiastaff.rank.mod` | Configured punishment steps, lower/end/revoke actions, overturn requests, reports, and ordinary staff tools |
-| `enthusiastaff.rank.admin` | Mod authority plus reload/diagnostics, custom durations, raised recommendations, direct overturn decisions, market, and reputation controls |
-| `enthusiastaff.rank.founder` | Admin authority plus custom sanction combinations, confiscated-item restoration, and owner recovery |
+### Reports and staff tools
 
-Developer denial is enforced inside the punishment and sanction services even
-if a stale server permission accidentally grants a mutation command.
+```text
+enthusiastaff.reports.manage
+enthusiastaff.freeze
+enthusiastaff.freeze.chat
+enthusiastaff.staffmode
+enthusiastaff.vanish
+enthusiastaff.staffchat
+enthusiastaff.client
+enthusiastaff.inventory.view
+enthusiastaff.inventory.edit
+enthusiastaff.inspect
+```
 
-## Confirmation and audit
+### Asset, provider, and recovery authority
 
-Sensitive commands require explicit confirmation text where shown by their
-usage. Permissions and confirmation do not replace durable idempotency,
-current-state checks, or audit. A denied, stale, or ambiguous operation must
-leave authoritative state unchanged or enter visible recovery quarantine.
+```text
+enthusiastaff.confiscate.economy
+enthusiastaff.confiscate.items
+enthusiastaff.case.restoreitems
+enthusiastaff.market.restrict
+enthusiastaff.reputation.restrict
+enthusiastaff.owner.recovery
+```
+
+## Rank aggregate nodes
+
+### `enthusiastaff.rank.developer`
+
+Includes diagnostics and non-punishment staff tools. It intentionally omits
+every punishment mutation permission. Application services must deny Developer
+even if a stale external permission grants one accidentally.
+
+### `enthusiastaff.rank.mod`
+
+Includes configured punishment authority, lowering, ending, revoking, overturn
+requests, reports, freeze, staff mode, vanish, client, inventory, inspection,
+and confiscation permissions.
+
+### `enthusiastaff.rank.admin`
+
+Includes Mod plus reload, diagnostics, custom duration, raising, full overturn,
+overturn approval, market restriction, and reputation restriction.
+
+### `enthusiastaff.rank.founder`
+
+Includes Admin plus custom punishment combinations, confiscated-item
+restoration, and owner recovery.
+
+See [[Rank Authority]] for policy limits that permissions alone cannot express.
+
+## Verification
+
+`/estaff verify full` is intended to inspect command ownership, namespaced
+fallbacks, conflicts, integrations, database/schema, recovery workers, config,
+secrets, runtime jars, migration state, and backends.
+
+A verifier must never silently steal a command from another plugin or execute a
+destructive command as a test.

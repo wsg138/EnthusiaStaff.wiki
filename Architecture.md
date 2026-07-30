@@ -1,58 +1,154 @@
 # Architecture
 
-EnthusiaStaff uses a modular Java 21 architecture with platform-independent
-domain logic and explicit Paper, Velocity, MariaDB, and protocol adapters.
-Dependencies point inward toward shared contracts; Paper and Velocity never
-reference each other directly.
+EnthusiaStaff is a distributed moderation platform, not a single Bukkit command
+plugin. It separates policy and durable state from Paper, Velocity, MariaDB,
+Discord, website, and provider implementations.
 
-## Modules
+This page explains the system boundaries and write model. Developers who need a
+file-by-file review map, important classes, feature traces, tests, and review
+checklists should continue to [[Developer Code Guide]].
 
-| Module | Responsibility |
-| --- | --- |
-| `common` | Identifiers, validation, cryptographic primitives, result types, and bounded-worker utilities |
-| `domain` | Cases, sanctions, reports, inventories, economy, staff state, migration, authorization, and recovery policy |
-| `persistence` | MariaDB repositories, Flyway migrations, transactions, journals, leases, inboxes, outboxes, and quarantine |
-| `protocol` | Authenticated Paper–Velocity messages, replay protection, acknowledgements, and version negotiation |
-| `paper` | Commands, GUIs, player-state mutations, inventory workflows, staff mode, vanish, freeze, and Paper integrations |
-| `velocity` | Login enforcement, network identity, migration coordination, network delivery, and restricted website delivery |
-| `integration-contracts` | Compile-time contracts for optional provider plugins |
-| `integration-tests` | Docker-backed MariaDB, concurrency, idempotency, migration, and recovery tests; never deployed |
+## Deployable artifacts
+
+Exactly two runtime jars:
+
+1. `EnthusiaStaff-Paper-<version>.jar`
+2. `EnthusiaStaff-Velocity-<version>.jar`
+
+Internal modules include:
+
+```text
+common
+domain
+integration-contracts
+persistence
+protocol
+paper
+velocity
+integration-tests
+docs
+```
+
+Provider API classes must not be duplicated into runtime jars when provider
+plugins own them.
+
+## Dependency direction
+
+Domain code must not directly depend on Bukkit, Velocity, Discord, MariaDB
+implementations, or web frameworks.
+
+Commands and GUIs translate input into application requests. They do not own
+punishment policy, inventory transaction rules, authorization, or recovery
+logic.
+
+## Bounded contexts
+
+- Identity and player directory
+- Cases, punishments, sanctions, escalation
+- Reports and appeals
+- Alts and network identity
+- Inventory, economy, market, reputation
+- Staff sessions, vanish, freeze, tools
+- Discord delivery
+- Migration and cutover
+- Verification, audit, configuration
+- External integrations
 
 ## Runtime ownership
 
-Paper performs Bukkit mutations only on the owning server thread. Velocity
-coordinates network-wide decisions and never performs backend-local player
-mutations. MariaDB is authoritative for durable moderation state; in-memory
-caches may accelerate reads but cannot authorize destructive work when stale.
+### Paper
 
-External systems retain ownership of their own state. For example,
-EnthusiaCurrency remains the balance authority while EnthusiaStaff owns the
-moderation operation, durable plan, audit trail, and recovery decision.
+- Staff commands and GUIs
+- Server-local player state
+- Staff mode and vanish application
+- Inventory/Ender interaction
+- Freeze restrictions
+- Report and client evidence capture
+- Provider adapters that require Bukkit
+
+### Velocity
+
+- Network login enforcement
+- Network mute and server-switch coordination
+- Protected network identity observations
+- Persistent channel server
+- Durable network and Discord workers
+- Migration/shadow/cutover coordination
+- Restricted website/API bridge
+
+### MariaDB
+
+Authoritative cases, sanctions, identities, drafts, reports, staff sessions,
+inventory/economy journals, outboxes, migrations, configuration versions,
+audit, leases, and recovery quarantine.
 
 ## Authoritative write flow
 
-Privileged writes use the same application-service path regardless of whether
-they originate from a command, GUI, automation, website action, or provider:
+A destructive distributed operation should:
 
-1. Normalize and validate untrusted input.
-2. Authorize the actor for the exact domain action.
-3. Create a unique idempotency key and durable operation intent.
-4. Acquire the required database lease and fencing token.
-5. Lock and re-read authoritative rows.
-6. Capture a before-state snapshot for external changes.
-7. Commit domain state, audit, and outbox work transactionally.
-8. Apply the external side effect idempotently.
-9. Verify the resulting state before terminalizing the journal.
-10. Retry bounded transient failures or quarantine ambiguous outcomes.
+1. Validate input and identity.
+2. Authorize in the application service.
+3. Persist durable intent.
+4. Commit acceptance.
+5. Apply local or external side effect.
+6. Verify resulting state.
+7. Commit terminal state and audit.
+8. Deliver network/Discord messages from durable outbox.
+9. Retry idempotently or quarantine ambiguity.
 
-## Failure model
+Transport is at-least-once with idempotent consumers. The architecture must not
+claim true exactly-once network delivery.
 
-The supported operational modes are `BOOTSTRAP`, `DEGRADED`,
-`SHADOW_MIGRATION`, `ACTIVE`, `MAINTENANCE`, and `READ_ONLY_FAILURE`.
-Dependency loss disables unsafe writes while retaining safe diagnostics and
-recovery controls. Startup workers reclaim expired leases and resume only
-provably idempotent stages.
+## Paper–Velocity protocol
 
-For the complete bounded-context map, concurrency rules, external boundaries,
-and deployment topology, see the
-[source-controlled architecture document](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/architecture.md).
+Required properties:
+
+- Persistent connection; no online-player transport requirement
+- Server allowlist
+- Protocol negotiation
+- TLS plus authenticated message envelope
+- Replay protection
+- Message IDs and acknowledgements
+- Idempotent handlers
+- Reconnect with bounded backoff
+- Bounded queues and backpressure
+- Health reporting
+- Durable MariaDB outbox
+
+## Safe failure
+
+- Punishment failure cannot partially apply a combined case.
+- Removal failure cannot alter unrelated sanctions.
+- Inventory/economy failure preserves the original state or quarantines.
+- Stale state cannot overwrite newer state.
+- Migration mismatch blocks cutover.
+- Optional integration failure disables only that feature.
+- Success is reported only after durable commit.
+
+## Internal services
+
+Expected Bukkit-facing services include:
+
+- `StaffVisibilityService`
+- `PunishmentQueryService`
+- `SanctionQueryService`
+- `StaffSessionService`
+- `StaffModeQueryService`
+- `InventoryLockService`
+- `AltRelationshipService`
+- `PlayerDirectoryService`
+
+These services provide stable boundaries for other plugins without exposing
+mutable internals.
+
+## Continue reviewing
+
+Use [[Developer Code Guide]] for:
+
+- the recommended source reading order;
+- important root files and composition roots;
+- package and class responsibilities;
+- punishment, report, inventory, confiscation, staff-state, alt, migration,
+  Discord, and website feature traces;
+- persistence and protocol review checklists;
+- test locations, concurrency rules, and high-risk review areas.

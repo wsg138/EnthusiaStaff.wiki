@@ -1,55 +1,84 @@
 # EnthusiaStaff
 
-EnthusiaStaff is the moderation and staff platform for the Enthusia Network. It
-provides one Paper runtime for backend servers and one Velocity runtime for the
-network proxy, with MariaDB as the durable source of truth.
+EnthusiaStaff is the moderation and staff platform being built for the Enthusia
+Network. It combines network punishments, reports, staff mode, vanish, freeze,
+inventory inspection, confiscation, alt investigations, Discord delivery,
+LiteBans migration, and a punishment/appeal website into one audited platform.
 
-> **Pre-release status:** EnthusiaStaff is not ready to replace the active
-> moderation authority. LiteBans must remain authoritative until the documented
-> migration, 168-hour shadow window, acceptance checks, and cutover gate have
-> completed.
+> **Pre-release:** EnthusiaStaff is not currently approved to replace LiteBans
+> or the existing production staff stack. A command being registered does not
+> mean its complete workflow has passed staging. Check [[Implementation Status]]
+> before using any procedure on a live server.
 
-## Start here
+## Choose your starting point
 
-- [[Architecture]] explains module boundaries, runtime ownership, and durable
-  operation flow.
-- [[Development Setup]] lists the supported development prerequisites.
-- [[Build and Testing]] describes the mandatory clean build and MariaDB
-  Testcontainers validation.
-- [[Inventory and Confiscation Safety]] explains fenced inventory changes,
-  case-linked snapshots, queued recovery, and quarantine.
-- [Repository documentation](https://github.com/wsg138/EnthusiaStaff/tree/main/docs)
-  contains the source-controlled technical specifications and recovery
-  runbooks.
+### Staff members
+
+- [[Staff Handbook]] — policies that apply to every staff tool.
+- [[Moderator Quick Start]] — the shortest practical operating guide.
+- [[Punishment System]] — cases, punishment ladders, confirmation, and changes.
+- [[Reports and Evidence]] — claiming reports and handling evidence.
+- [[Staff Mode, Vanish, and Freeze|Staff-Mode-Vanish-and-Freeze]] — investigation sessions and visibility.
+- [[Inventory and Confiscation Safety]] — viewing, editing, and removing assets.
+- [[Alt Investigations]] — confidence, household exceptions, and inheritance.
+- [[Incident Playbooks]] — step-by-step response to common incidents.
+- [[Privacy and Data Handling]] — what may and may not be shared.
+
+### Administrators and operators
+
+- [[Installation]]
+- [[Configuration]]
+- [[Commands and Permissions]]
+- [[Integrations]]
+- [[Recovery and Troubleshooting]]
+- [[LiteBans Migration]]
+- [[Shadow Mode and Cutover]]
+
+### Developers and reviewers
+
+- [[Architecture]] — module boundaries, runtime ownership, and durable write flow.
+- [[Developer Code Guide]] — important files, package map, feature traces, tests,
+  concurrency rules, and a recommended review order.
+- [[Development Setup]]
+- [[Build and Testing]]
+- [[Wiki Maintenance]]
+- [Authoritative goals](https://github.com/wsg138/EnthusiaStaff/blob/main/ENTHUSIASTAFF-GOALS.md)
 - [Requirements matrix](https://github.com/wsg138/EnthusiaStaff/blob/main/reports/REQUIREMENTS-MATRIX.md)
-  records implementation and verification status conservatively.
 
-## Runtime topology
+## Operating principles
 
-EnthusiaStaff produces exactly two deployable artifacts:
+1. **Use the central workflow.** Do not bypass cases, sanction policy, inventory
+   journals, provider APIs, or audit records with raw database edits.
+2. **Confirm identity and evidence.** Similar usernames, previous names, Bedrock
+   prefixes, and alt relationships are not interchangeable.
+3. **Use the least authority needed.** A permission node does not override rank
+   restrictions enforced by the application service.
+4. **Do not guess through failures.** Stale, ambiguous, partial, or conflicting
+   destructive work must stop or enter recovery quarantine.
+5. **Protect private information.** Raw network identity, reporter identity,
+   coordinates, private messages, internal notes, and confiscated contents are
+   never public evidence.
+6. **Preserve history.** Ending, revoking, reducing, or overturning a punishment
+   changes its state; it does not erase the original case or audit trail.
+7. **Keep exactly one punishment authority.** LiteBans remains authoritative
+   until shadow comparison and cutover are formally completed.
 
-- `EnthusiaStaff-Paper-<version>.jar` runs unchanged on each supported Paper
-  backend.
-- `EnthusiaStaff-Velocity-<version>.jar` runs on the Velocity proxy.
+## Platform shape
 
-Paper owns server-local player and staff interactions. Velocity owns
-network-wide login enforcement, protected network identity observations,
-migration coordination, and durable network delivery. Both runtimes use
-MariaDB-backed transactions, idempotency keys, leases, fencing tokens, and
-recovery records for authoritative work.
+The finished platform has exactly two Minecraft runtime jars:
 
-## Safety principles
+- `EnthusiaStaff-Paper-<version>.jar` on every supported backend.
+- `EnthusiaStaff-Velocity-<version>.jar` on the proxy.
 
-- Persist durable intent before destructive external changes.
-- Re-read and verify authoritative state before committing a transition.
-- Fail closed when authorization, identity, revision, fencing, or recovery
-  evidence is incomplete.
-- Quarantine ambiguous operations instead of guessing whether a side effect
-  occurred.
-- Keep secrets and raw network identities outside logs, public APIs, and source
-  control.
-- Treat optional integrations as independently degradable capabilities.
+MariaDB is the durable authority. Paper performs server-local player and staff
+interactions. Velocity performs network-wide login and mute enforcement,
+protected network-identity processing, migration coordination, and restricted
+website/API delivery.
 
-The Wiki is an operator and developer navigation layer. Detailed implementation
-contracts remain in the repository so they are reviewed and versioned with the
-code.
+## Documentation status
+
+The Wiki has separate staff, operator, and developer/reviewer sections. It
+summarizes intended behavior from `ENTHUSIASTAFF-GOALS.md`, but availability is
+determined by current code, tests, staging evidence, and the requirements matrix.
+Pages intentionally call out missing commands, unavailable integrations, and
+unverified behavior rather than presenting the target design as complete.

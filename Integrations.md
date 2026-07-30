@@ -1,57 +1,82 @@
 # Integrations
 
-Optional integrations are isolated behind adapters. An unavailable or
-incompatible provider disables only its dependent capability and must produce
-precise health output. EnthusiaStaff does not guess destructive behavior
-through commands or undocumented reflection.
+Optional integrations must degrade independently. A missing provider should
+disable only the feature that requires it, produce precise verification output,
+and leave unrelated staff work available.
 
-## Current integration boundaries
+## Integration matrix
 
-| Integration | Intended boundary | Current status |
+| Provider | Purpose | Failure behavior |
 | --- | --- | --- |
-| EnthusiaCurrency | Exact snapshot, plan, idempotent removal, verification, and compensation | Root adapter and contract exist; provider API reconstruction and live staging remain |
-| EnthusiaMarket | Stall snapshot, ownership/lock transitions, blacklist, and recovery | Root adapter exists; provider compatibility branch and staging remain |
-| EnthusiaCommend | Persistent reputation blacklist enforced at every provider write entry point | Root adapter and contract exist; provider API reconstruction remains |
-| EnthusiaAutoClicker | Versioned, bounded client evidence with validation timestamps | Root adapter and contract exist; provider API reconstruction remains |
-| RoseChat | Pre-broadcast moderation, channels, PM evidence, mute/freeze handling, and recipient filtering | Root adapter exists; intended repository is currently unavailable |
-| Simple Voice Chat | Staff/vanish-aware recipient and mute behavior | Adapter coverage and live staging remain |
-| ViaVersion, Floodgate, Geyser | Java/Bedrock protocol and platform evidence | Optional adapters exist; multi-platform staging remains |
-| CombatLogX | Block staff-mode entry in combat and prevent vanished/staff combat tagging | Optional adapter exists; live staging remains |
-| Polar 1.7.11-beta | Violation evidence and an independent punishment ladder | Disabled because the available loader exposes no supported violation event API |
-| Discord/DiscordSRV | Durable categorized notifications and optional compatibility | Durable webhook outbox is tested; live webhook and DiscordSRV staging remain |
+| MariaDB | Durable authority | Block new punishment and destructive edits |
+| Velocity channel | Network sanctions and coordination | Block new network sanctions |
+| RoseChat | Staff/global channels, mute, vanish recipients, PM evidence, automod | Disable affected chat features |
+| Simple Voice Chat | Voice mute and vanish recipient handling | Text mute may remain; voice enforcement unavailable |
+| ViaVersion | Protocol/version evidence | Mark version evidence unavailable |
+| Floodgate/Geyser | Bedrock identity and GUI compatibility | Mark platform evidence/compatibility unavailable |
+| CombatLogX | Staff-mode combat gate | Block staff-mode entry when status cannot be proven safely |
+| Polar | Anticheat evidence/automation | Disable Polar automation |
+| ProtocolLib | Packet-level supported features | Disable only dependent features |
+| DiscordSRV/webhooks | Staff notifications | Queue durably; do not lose case action |
+| LuckPerms | Rank/permission integration | Fail authority safely |
+| EnthusiaCurrency | Economy confiscation | Hide/block economy action |
+| EnthusiaMarket | Market compliance/restriction | Block confirmation |
+| EnthusiaCommend | Reputation blacklist | Disable provider action |
+| EnthusiaTeleport | Visibility/teleport compatibility | Disable dependent integration |
+| PlayTimePlugin | Vanish-aware playtime | Mark integration unavailable |
+| InventoryRollbackPlus | Supporting history/recovery | Do not present as EnthusiaStaff rollback |
+| EnthusiaAutoClicker | Versioned client evidence | Show unknown/unavailable safely |
 
-This table is conservative. The presence of a class or soft dependency does not
-mean a provider API is production-ready.
+## RoseChat
 
-## Degraded behavior
+Required stable bridge behavior:
 
-- Missing optional plugins must not disable unrelated moderation features.
-- Version mismatch disables the affected adapter.
-- Provider calls use bounded workers and must not block the Paper or Velocity
-  event thread.
-- Destructive work persists intent before calling the provider.
-- Provider results are verified against the durable plan.
-- Retry is bounded and idempotent; ambiguity enters recovery quarantine.
-- Health output states what is disabled, why, and whether reload or restart is
-  required.
+- Current/set channel
+- Staff and global channels
+- Public/private classification
+- Pre-broadcast moderation
+- Private-message report capture
+- Join/quit rendering
+- Vanish-aware recipients
+- Mute enforcement
+- Staff-only frozen chat
+- Staff-chat toggle
+- Reload-safe registration
 
-## Classloader and packaging
+The current provider repository/API is unavailable according to the
+requirements matrix, so complete RoseChat integration is blocked.
 
-Provider-owned APIs should be compile-only or exposed through an agreed SPI.
-Runtime jars must not shade duplicate provider API classes that create
-classloader-identity conflicts. Private jars, local server files, and
-uncommitted provider builds are not source dependencies.
+## Polar
 
-The final packaging decision and real multi-plugin loading tests remain open
-requirements.
+Target version: 1.7.11-beta, command namespace `/enthusia`.
 
-## Security
+The integration may use a private compile-only loader but must not commit,
+shade, publish, or decompile unrelated private internals. It needs a supported
+violation event API. Until that exists, automatic Polar punishment remains
+disabled.
 
-Provider credentials come from environment variables or platform secret
-stores. Logs and health output must not expose webhook URLs, tokens, raw
-network addresses, private evidence, provider protocol secrets, or player asset
-contents.
+## Provider API safety
 
-See the
-[requirements matrix](https://github.com/wsg138/EnthusiaStaff/blob/main/reports/REQUIREMENTS-MATRIX.md)
-for current implementation and blocker status.
+Cross-plugin destructive actions must use stable provider contracts and
+idempotency keys. Do not bypass Currency, Market, Reputation, or chat storage
+with raw database writes or reflection into private implementation state.
+
+## Packaging
+
+Inspect shaded jars before release. Provider-owned API classes must not appear
+twice across plugin classloaders. Prefer provider API artifacts as
+`compileOnly` or use Enthusia-owned SPI contracts with explicit adapters.
+
+## Verification
+
+`/estaff verify full` should report each provider as:
+
+- `PASS`
+- `WARNING`
+- `DISABLED`
+- `RESTART REQUIRED`
+- `CRITICAL`
+
+“Plugin present” is not enough. Verification must check compatible API,
+registration, event reception where possible, and feature readiness without
+running destructive tests.

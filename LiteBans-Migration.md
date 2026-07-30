@@ -1,65 +1,80 @@
 # LiteBans Migration
 
-LiteBans remains authoritative until EnthusiaStaff completes a validated final
-import and cutover transaction. EnthusiaStaff connects to LiteBans with a
-dedicated read-only MariaDB account and never writes to its tables.
+LiteBans migration is a controlled data and authority transition. Importing
+rows is not the same as completing cutover.
 
-## Imported state
+> LiteBans remains authoritative until preflight, import, exact 168-hour shadow
+> comparison, final reconciliation, and cutover all pass.
 
-The importer supports the configured-prefix `bans`, `mutes`, and `history`
-tables. It preserves source IDs, active/expired/ended state, issue and
-expiration time, public reason, staff display name, UUID/name provenance,
-checksums, and per-table high-water marks.
+## Imported records
 
-Raw network addresses exist only transiently in migration memory. They are
-converted into versioned HMAC equality tokens and AES-GCM protected values
-before target storage. Ambiguous, wildcard, or malformed IP ownership is
-rejected; the importer never guesses a player.
+Target import includes:
 
-## Velocity commands
+- Bans
+- IP/network bans
+- Mutes
+- Active and expired state
+- Reasons
+- Staff names
+- Issue and expiration times
+- UUID and name identity
+- External LiteBans IDs
 
-Migration commands require the Velocity migration permission:
+Kicks, warnings, and notes are not ordinary public imported punishment history,
+but skipped counts may be audited.
 
-```text
-/estaff migration inspect
-/estaff migration dry-run
-/estaff migration import
-/estaff migration shadow
-/estaff migration final
-```
+## Safety properties
 
-- `inspect` validates the source schema.
-- `dry-run` records a report without creating target cases or protected
-  identities.
-- `import` writes only in `SHADOW_MIGRATION` or `MAINTENANCE`.
-- `shadow` compares source and target only in `SHADOW_MIGRATION`.
-- `final` performs the last incremental import and comparisons inside one
-  stable source snapshot during `MAINTENANCE`.
+Migration must provide:
 
-## Preflight
+- Source schema inspection
+- Dry run
+- Mapping and conflict report
+- Count and checksum report
+- Active and expiration report
+- Duplicate detection
+- Durable run state
+- Resume
+- Idempotent rerun
+- Reconciliation
+- Rollback plan
+- Final cutover report
 
-1. Back up both databases and prove restoration in staging.
-2. Grant the LiteBans account `SELECT` only.
-3. Configure source connection, prefix, bounded batch size, and protected
-   network identity keys.
-4. Run `inspect` and resolve every blocker.
-5. Run `dry-run` and review rejected rows, counts, checksums, timestamps,
-   high-water marks, and identity ambiguity.
-6. Begin shadow mode only after the dry-run is understood.
+Raw addresses must not be imported into staff-visible records. Use protected
+network tokens and reject ambiguous ownership.
 
-## Idempotency and recovery
+## Concurrency
 
-Each mapping is unique by source system, table, and external ID. Reruns import a
-missing record once, replay unchanged records, and transactionally reconcile
-supported mutable state. Changes to immutable identity, type, issue time,
-original actor, or original reason require manual review.
+Only one migration run may own the migration lease. Source reads should use a
+repeatable snapshot. Abandoned runs must be detected and recovered without
+duplicating cases or sanction events.
 
-A locked run marks abandoned `RUNNING` records failed and safely replays
-already committed mappings. It must not duplicate cases, sanction events, or
-protected identity observations.
+Do not edit durable mapping rows to “make counts match.”
 
-There is no mismatch override. Correct source data or retain the blocker with a
-reviewed incident record.
+## Preflight checklist
 
-See [[Shadow Mode and Cutover]] and the
-[migration specification](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/litebans-migration.md).
+- Exact source schema/version identified
+- Source is readable through restricted migration credentials
+- Target schema is current
+- Current and previous names resolve
+- UUID mappings are unambiguous
+- Active states and expiration units are understood
+- Network identity key versions are available
+- Duplicate external IDs are handled
+- Dry run creates no authoritative enforcement
+- Every mismatch category has an owner and resolution
+
+## Public visibility
+
+Imported cases become public only under the configured public mode. Fully
+overturned cases are hidden, revoked cases show `Revoked`, expired cases show
+`Expired`, and private cases remain private.
+
+## Commands and implementation
+
+Migration control is primarily a Velocity/operator workflow. Exact command
+syntax must be taken from the deployed build and verified help output; do not
+copy an old command list into a production runbook without checking command
+ownership and current implementation.
+
+Continue with [[Shadow Mode and Cutover]].

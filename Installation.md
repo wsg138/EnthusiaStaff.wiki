@@ -1,82 +1,118 @@
 # Installation
 
-> **Pre-release only:** the current artifacts are for development and isolated
-> staging. Building or copying the jars does not authorize production cutover.
-> LiteBans must remain authoritative until migration, the 168-hour shadow
-> window, acceptance testing, and the documented cutover gate are complete.
+This page describes staging installation. It is not permission to activate
+EnthusiaStaff as production authority.
 
 ## Requirements
 
-- Java 21 on every Paper backend and the Velocity proxy
-- Paper 1.21.11-compatible backend servers
+- Java 21
+- Paper/Leaf/Purpur 1.21.x-compatible backends, with current focus on
+  1.21.8–1.21.11
 - Velocity 3.4-compatible proxy
-- MariaDB with separate application and migration credentials
-- Existing LiteBans MariaDB access during migration
-- Environment-backed secrets for database, channel, website, identity, and
-  optional integration credentials
+- MariaDB
+- Separate application and migration credentials
+- Existing LiteBans MariaDB source during migration
+- Versioned encryption and HMAC keys for network identity
+- PKCS#12 key/trust stores for persistent Paper–Velocity transport
+- Required provider plugins for enabled features
 
-See [[Build and Testing]] to produce and validate the two runtime jars.
-
-## Staging layout
-
-Install the Paper jar unchanged on every participating backend:
+The build produces:
 
 ```text
-plugins/EnthusiaStaff-Paper-<version>.jar
+paper/build/libs/EnthusiaStaff-Paper-<version>.jar
+velocity/build/libs/EnthusiaStaff-Velocity-<version>.jar
 ```
 
-Install the Velocity jar on the proxy:
+The default project version is `0.1.0-SNAPSHOT` unless `releaseVersion` is
+provided to Gradle.
+
+## Staging topology
+
+Install the same Paper jar on each backend:
 
 ```text
-plugins/EnthusiaStaff-Velocity-<version>.jar
+Velocity
+├── HUB + EnthusiaStaff-Paper
+└── SMP + EnthusiaStaff-Paper
 ```
 
-Do not install module jars, test artifacts, source jars, or private provider
-dependencies as server plugins.
+Install one EnthusiaStaff-Velocity jar on the proxy. Keep HUB and SMP inventory,
+Ender chest, world, and player-data scopes distinct.
 
-## Initial staging sequence
+## Safe staging sequence
 
-1. Back up the staging MariaDB database and preserve the LiteBans source.
-2. Create least-privilege application credentials and separate migration
-   credentials.
-3. Configure each Paper backend with a stable `network.server-id` and its
-   intended `inventory.scope-id`.
-4. Configure Velocity with its stable `server.id`.
-5. Supply secret values through the service manager or secret store, never in
-   committed configuration.
-6. Keep network identity, persistent channel, Discord, website bridge, and
-   automod features disabled until their dependencies are configured and
-   verified.
-7. Start in `BOOTSTRAP`; do not force `ACTIVE`.
-8. Start Velocity, then each Paper backend, and review schema, dependency,
-   channel, and runtime-health output.
-9. Run the documented migration dry run and shadow process before considering
-   cutover.
+1. Back up MariaDB, LiteBans data, plugin configurations, TLS material, and
+   network identity keys.
+2. Build and inspect the exact commit.
+3. Create restricted MariaDB users.
+4. Apply migrations in a private staging database.
+5. Install the Velocity jar with enforcement disabled.
+6. Install the Paper jar on one staging backend.
+7. Validate TLS and persistent transport.
+8. Add remaining staging backends.
+9. Run `/estaff status` and `/estaff verify full`.
+10. Test degraded behavior by disabling optional providers one at a time.
+11. Run punishment, report, staff, inventory, recovery, and migration tests with
+    disposable accounts and data.
+12. Enter `SHADOW_MIGRATION` only after preflight passes.
+13. Keep LiteBans authoritative.
+
+## Do not install both authorities as active
+
+During shadow:
+
+- LiteBans enforces.
+- EnthusiaStaff mirrors and compares.
+- EnthusiaStaff does not write LiteBans.
+- EnthusiaStaff does not enforce its calculated result.
+- Existing old jars remain installed.
+
+Do not remove old moderation plugins until after successful cutover and
+post-cutover verification.
+
+## Database credentials
+
+Use separate credentials for:
+
+- Normal application reads/writes
+- Migration source inspection
+- Schema migration
+- Restricted website/public projections
+
+Do not reuse root or administrator credentials in plugin configuration.
 
 ## Persistent channel
 
-The Paper–Velocity channel requires TLS 1.3 and per-backend HMAC secrets. There
-is no cleartext fallback. Velocity owns the private-key store; Paper receives
-only a trust store. Certificate Subject Alternative Names must match the host
-configured on Paper.
+Each Paper server and Velocity require:
 
-Follow the
-[TLS runbook](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/channel-tls.md)
-before enabling the channel.
+- Server identity/allowlist
+- Protocol version
+- TLS key store
+- TLS trust store
+- Environment-backed passwords
+- Replay protection and message acknowledgement settings
+- Bounded queue and reconnect/backoff settings
 
-## Database changes
+Test hostname and certificate rejection, not only successful connection.
 
-Flyway owns schema migrations. Do not edit Flyway history or apply ad-hoc
-production schema changes. A checksum mismatch or unsupported future schema
-must fail closed and be investigated deliberately.
+## First startup
 
-The build itself does not migrate production data, change operational mode,
-remove LiteBans, deploy jars, or perform cutover.
+Expected startup work includes:
 
-## Next steps
+- Validate configuration
+- Check schema and migration state
+- Discover integrations
+- Initialize durable workers
+- Report operational mode
+- Summarize disabled and restart-required features
 
-- [[Configuration]]
-- [LiteBans migration specification](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/litebans-migration.md)
-- [Shadow-mode runbook](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/shadow-mode.md)
-- [Cutover gate](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/cutover.md)
-- [Rollback runbook](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/rollback.md)
+A startup that reaches `DEGRADED` is not necessarily a crash, but unsafe actions
+must remain blocked and the missing dependency must be explicit.
+
+## Uninstalling old plugins
+
+The goals list old jars for removal only after successful cutover. Removal is a
+manual production change and must follow [[Shadow Mode and Cutover]].
+
+Never let a build, verification command, or Wiki publish workflow delete
+production jars or data automatically.
