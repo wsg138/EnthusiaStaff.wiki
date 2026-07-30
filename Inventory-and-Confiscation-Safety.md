@@ -85,6 +85,15 @@ Confiscation is separate from ordinary inventory editing:
 Do not edit confiscated snapshot rows or reservation markers by hand. A
 partially repaired binding can create an item-loss or duplication path.
 
+The selection phase has its own fenced lifecycle. An idempotent start must
+retain the same operation, player, scope, backend, actor, case, and before
+checksum. Renewal requires the matching fence, `LOCKED` operation state, and
+live lease. Preparation rechecks the session and authoritative inventory
+before it updates the operation and inserts the pending patch and confiscated
+asset snapshot. Each durable write must affect the expected row or the whole
+transaction rolls back. Cancellation is idempotent for the matching fence but
+cannot reverse a selection after it advances beyond `LOCKED`.
+
 ## Runtime workflow boundaries
 
 The Paper implementation keeps user-interface decisions separate from durable
