@@ -1,135 +1,85 @@
-# Feature Completion Status
+# Implementation Status
 
-This page is the main directory for understanding **what EnthusiaStaff does, how
-complete each part is, where its code lives, and what still needs work**.
+> **Overall verdict: not approved for production authority.** LiteBans and the currently approved production staff stack remain authoritative until the separate migration, shadow, acceptance, and cutover gates are completed.
 
-> **Overall verdict: NOT READY for production authority.** LiteBans and the
-> existing production staff stack remain authoritative.
+This page answers a product question: **what is present on merged `main`, and what kind of proof exists?** It deliberately does not mirror package-worker state or assign exact completion percentages that become misleading after every merge.
 
-## How the percentages work
+## Status language
 
-Percentages are rounded planning estimates based on implemented behavior,
-automated tests, available staging evidence and unfinished requirements. They are
-not generated automatically and are not a release score.
+- **Available** — implemented and verified in the environment relevant to the claim.
+- **Available with limitations** — usable for the stated scope, with important limitations listed.
+- **Implemented, not staging-verified** — merged code and relevant automated evidence exist, but representative runtime staging has not established the full claim.
+- **Partial** — meaningful foundations exist but the described workflow is incomplete.
+- **Blocked** — a required dependency, provider, environment, or authority gate is unavailable.
+- **Planned** — required by the goals but not implemented.
+- **Deprecated** — retained only for migration or compatibility.
 
-| Mark | Meaning |
-| --- | --- |
-| ✅ **100%** | The intended repository feature is implemented and tested. |
-| 🟢 **80–99%** | Core behavior exists; focused integration or staging remains. |
-| 🟡 **50–79%** | Useful implementation exists, but important behavior is unfinished. |
-| 🟠 **20–49%** | Early or partial implementation; substantial work remains. |
-| 🔴 **0–19%** | Not started, contract-only or externally blocked. |
+A passing unit/integration suite does not automatically make a feature **Available**. See [[Build and Testing]] for the evidence ladder.
 
-A high feature percentage does not by itself authorize production use. The final
-release also requires combined provider, topology, migration, security, load,
-recovery and operational evidence.
+## Current merged-main picture
 
-## Open a feature group
+| Area | Current state | What is established on merged `main` | Important remaining proof/work |
+| --- | --- | --- | --- |
+| Runtime artifacts and module architecture | **Implemented, not staging-verified** | Java 21 multi-module build produces the intended Paper and Velocity runtime artifacts; clean domain/platform boundaries and runtime-JAR leak checks have automated coverage. | Real combined provider/classloader, distributed topology, supported server-version, and release-candidate staging. |
+| MariaDB persistence and Flyway | **Implemented, not staging-verified** | Transactional JDBC stores, leases/revisions/outboxes/recovery foundations and migrations through **V17** are present; MariaDB/Testcontainers covers substantial persistence behavior. | Production-like volume/latency, process-kill, long outage, multi-server contention, and release-candidate upgrade rehearsal. |
+| Paper–Velocity protocol | **Implemented, not staging-verified** | Persistent authenticated transport, replay protection, acknowledgements, durable inbox/outbox behavior and bounded retry foundations exist. | Multi-backend reconnect/outage/backpressure, real certificate/allowlist, and no-online-player runtime acceptance. |
+| Configuration and reload | **Partial** | Validated reason-policy compatibility, report configuration/GUI snapshots, selected Paper settings and immutable publication paths exist. | Full modular configuration tree, complete cross-file atomic reload, restart-required reporting, and representative Paper/Velocity reload staging. |
+| Player identity and Java/Bedrock persistence | **Implemented, not staging-verified** | UUID authority, verified Floodgate-based platform persistence, `UNKNOWN` fallback, alias/history resolution, and protection against unverified proxy observations downgrading verified platform state are merged. | Representative Java/Bedrock/Geyser/Floodgate reconnect, multi-backend, provider-failure and presentation staging. |
+| Punishment creation, drafts and approval requests | **Implemented, not staging-verified** | Central punishment policy, durable drafts, request/approval boundaries, rank rules, MariaDB persistence and GUI/text foundations have automated evidence. | Representative multi-server/Bedrock staff use, remaining modular UI/config work, and final production authority acceptance. |
+| Punishment history and exact sanction lifecycle | **Implemented, not staging-verified** | Bounded history/case views and exact sanction reduce/end/revoke/overturn paths with locked transaction checks, audit, idempotency and V14 persistence are merged. | Representative staff usability, website/provider end-to-end enforcement, and production authority acceptance. |
+| Escalation policy | **Partial** | Stable reason IDs, aliases/removed metadata, recommendation snapshots, explicit decay eligibility, ordinals and core engine behavior exist. | Broader family/combined-sanction rules, modular policy configuration and representative runtime acceptance. |
+| Reports and retained evidence | **Available with limitations** | `/report`, report queues/detail/action GUI, text/Bedrock fallbacks, revision fencing, bounded evidence retention/cleanup and configurable report policy are implemented. | Supported RoseChat private-message bridge, remaining notification/Discord presentation, and distributed provider/runtime staging. |
+| Website punishment/appeal workflow | **Implemented, not staging-verified** | Current aggregate source includes the scoped private-site/website appeal workflow, V17 persistence, authenticated bridge foundations, exact-sanction appeal isolation, and synchronized website component work. | Private deployment/security/runtime acceptance, real authentication/provider integration, operational monitoring, and public/production launch approval. |
+| Staff mode and operational hotbar tools | **Implemented, not staging-verified** | Durable staff-session recovery plus the operational hotbar dispatcher, random teleport, inspect/freeze/reports/follow-spectate/vanish/staff-chat/menu routes, stale-tool rejection and Bedrock text fallbacks are merged. | Representative Java/Bedrock/Folia/distributed staging and unfinished advanced tools such as cheat testers/fake systems. |
+| Vanish | **Available with limitations** | Durable intent, rank-aware visibility service, incremental audience reconciliation, session fencing and current ProtocolLib player-info handling exist. | Complete cross-plugin visibility coverage, visual/packet compatibility, Java/Bedrock/Folia/multi-backend staging, and provider integration. |
+| Freeze | **Partial** | Durable freeze state and important restriction/recovery foundations exist. | Exhaustive movement/inventory/teleport/backend/chat bypass coverage and representative restart/client/Folia staging. |
+| Inventory/Ender editing and confiscation | **Partial** | Revision/journal/lease/confiscation/restoration foundations and substantial automated persistence/domain coverage exist. | Complete concurrent-viewer, nested-container, offline ownership/save races, login patches, crash recovery, quarantine and multi-server runtime proof. |
+| Economy/market/reputation moderation | **Partial / blocked by providers where applicable** | EnthusiaStaff-side contracts, journals and adapter boundaries exist for some operations. | Supported provider APIs/implementations, idempotent end-to-end behavior and cross-plugin staging. Raw provider SQL is not an acceptable substitute. |
+| Alt/network identity workflows | **Partial** | Protected network-identity and relationship foundations exist. | Confidence lifecycle, exclusions/households, inheritance, alerts/UI, key rotation and production-like private-data validation. |
+| Discord delivery | **Partial** | Durable outbox/Velocity delivery worker and bounded retry foundations exist. | Complete event routing/privacy review, outage/dead-letter/operator behavior and live integration acceptance. |
+| LiteBans migration/shadow/cutover | **Partial; production acceptance blocked** | Schema inspection/import, mappings, comparison dimensions and cutover/recovery foundations exist. | Private representative data, exact 168-hour accepted shadow evidence, final reconciliation, owner acceptance and single-authority production cutover. |
+| Full release acceptance | **Blocked / not yet completed** | Hosted build/test/static-analysis checkpoints and limited private Paper boot evidence exist for historical exact SHAs. | One pinned release candidate still needs coherent Velocity, multi-backend, providers, Java/Bedrock, Folia, load, process-kill, destructive recovery, migration/shadow and production acceptance evidence. |
 
-Each group has its own detailed page. Open one to see:
+## Important merged facts readers commonly miss
 
-- specific feature categories and percentages;
-- a plain-language explanation of what each category does;
-- commands or runtime ownership;
-- direct links to important source files and directories;
-- related staff/operator/developer documentation; and
-- the remaining work for that category.
+### Flyway is through V17
 
-| Feature group | Estimated completion | What belongs there | Largest unfinished areas |
-| --- | ---: | --- | --- |
-| [[Core Platform and Infrastructure]] | **About 72%** | Runtime jars, architecture, Paper/Velocity lifecycle, MariaDB, protocol, safe-write controls, modes, configuration, identity and CI. | Complete operational modes, modular configuration/reload, Bedrock aliases, production-volume and multi-backend failure testing. |
-| [[Moderation, Punishments, and Reports]] | **About 56%** | Cases, sanctions, punishment GUI/drafts, rank approval, escalation, history, appeals, reports, evidence and automod. | History/overturns, request notifications, complete escalation policy, report GUI, RoseChat PM evidence and automod integration. |
-| [[Staff Tools, Investigations, and Player-State Safety]] | **About 44%** | Staff mode, freeze, vanish, inventory/Ender access, confiscation, economy actions, alts, inspector, testers and fake systems. | Crash/reconnect recovery, integration hiding, concurrent/offline inventory safety, provider-backed economy, alt lifecycle and fake systems. |
-| [[Integrations, Migration, and Release Readiness]] | **About 36%** | Discord, website bridge/site, provider APIs, LiteBans migration, shadow/cutover, client/runtime acceptance and release evidence. | Provider reconstruction, private site, real-data migration rehearsal, 168-hour shadow, full topology/Bedrock/Folia/load/process-kill acceptance. |
+Current `main` contains `V17__website_appeal_workflow.sql`. V1-V17 are forward-only history and must not be edited in place. Add a new migration for future schema changes.
 
-## Find information by question
+### Java/Bedrock identity is provider-evidence based
 
-### I want to know what a feature does
+A `*` username shape is not proof of Bedrock. Supported Floodgate evidence establishes platform; unavailable/incompatible evidence remains `UNKNOWN`. Unverified Velocity presence may update identity/presence metadata but must not downgrade a verified platform record. See [[Integrations]].
 
-Open the matching feature-group page above. Every group page explains the purpose
-and user-facing behavior before listing implementation files.
+### Staff operational tools are merged but not production-accepted
 
-### I want to find the source code
+The staff-mode hotbar dispatcher and its text/Bedrock fallbacks are merged. That establishes repository behavior and automated evidence, not representative Java/Bedrock/Folia/distributed acceptance. See [[Staff Mode, Vanish, and Freeze|Staff-Mode-Vanish-and-Freeze]].
 
-Start with the matching feature-group page for the most important files, then use
-[[Developer Code Guide]] for the complete repository map and end-to-end feature
-traces.
+### Website source exists; deployment acceptance is separate
 
-### I want exact proof or blockers
+The scoped website/appeal implementation and V17 support are present in the aggregate repository. The restricted bridge and site still require the relevant private deployment, security, provider and production acceptance before they should be treated as a live public service.
 
-Use the
-[requirements matrix](https://github.com/wsg138/EnthusiaStaff/blob/main/reports/REQUIREMENTS-MATRIX.md).
-It records exact status, source files, configuration, tests, remaining work and
-blockers. The Wiki percentages are the readable planning view of that evidence.
+## How to inspect one feature deeply
 
-### I want staff instructions
+1. Open the matching feature hub below for purpose, current limitations, important source paths, and focused staff/operator pages.
+2. Open [[Developer Code Guide]] for the end-to-end source trace.
+3. Open [[Code Review Guide]] to see the invariants and failure modes a change must preserve.
+4. Use the [requirements matrix](https://github.com/wsg138/EnthusiaStaff/blob/main/reports/REQUIREMENTS-MATRIX.md) for conservative requirement-level evidence, but reconcile it with current merged code and live GitHub when a recent merge has not yet been reflected there.
+5. Use exact PR/workflow evidence only for the SHA it actually tested.
 
-- [[Staff Quick Start|Moderator-Quick-Start]]
-- [[Punishment System]]
-- [[Reports and Evidence]]
-- [[Staff Mode, Vanish, and Freeze|Staff-Mode-Vanish-and-Freeze]]
-- [[Inventory and Confiscation Safety]]
-- [[Alt Investigations]]
+## Feature hubs
 
-### I want administrator or release instructions
+- [[Core Platform and Infrastructure]]
+- [[Moderation, Punishments, and Reports]]
+- [[Staff Tools, Investigations, and Player-State Safety]]
+- [[Integrations, Migration, and Release Readiness]]
 
-- [[Commands and Permissions]]
-- [[Roles and Permissions|Rank-Authority]]
-- [[Configuration]]
-- [[Integrations]]
-- [[Installation]]
-- [[Recovery and Troubleshooting]]
-- [[LiteBans Migration]]
-- [[Shadow Mode and Cutover]]
+## Release boundary
 
-### I want to know what should be developed next
+No source merge, automated test, Wiki update, or successful standalone Paper boot by itself authorizes:
 
-Use [[Remaining Development Map|Development-Blueprint]]. It groups the unfinished
-work into the same four feature areas without repeating the full completion tables.
-
-## Current development boundaries
-
-Two large workstreams are active outside current `main`:
-
-- [PR #27](https://github.com/wsg138/EnthusiaStaff/pull/27) — durable punishment-request notifications, recovery, modular alert configuration/reload and related staff/freeze lifecycle work;
-- [PR #37](https://github.com/wsg138/EnthusiaStaff/pull/37) — LiteBans cutover coordination and activation safety.
-
-Branch work is not counted as merged behavior merely because it has tests. Group
-pages may identify an active branch where it materially explains the remaining
-work.
-
-## Current command gaps
-
-These required top-level commands are not currently registered on `main`:
-
-```text
-/history
-/fakebase
-```
-
-`/alts` and `/alt` are registered on Velocity, but the complete alt lifecycle,
-GUI, confidence, exception, inheritance and staging work remains unfinished.
-
-## External blockers
-
-- The supported RoseChat provider repository/API required for the complete staff,
-  private-message evidence and pre-broadcast moderation bridge is unavailable.
-- Polar does not expose the supported violation-event contract required for
-  automatic enforcement.
-- Complete provider branches, the private site, production-like LiteBans data,
-  real Bedrock/Folia clients and the full multi-server failure environment are
-  unavailable or unfinished.
-- The mandatory real-data 168-hour LiteBans shadow observation has not run.
-
-## Updating completion information
-
-When implementation changes:
-
-1. Update the exact row in `reports/REQUIREMENTS-MATRIX.md` first.
-2. Update the detailed feature-group page.
-3. Adjust the group percentage here only when meaningful requirement groups move.
-4. Update [[Remaining Development Map|Development-Blueprint]] when the unfinished
-   development order changes.
-5. Keep commands in [[Commands and Permissions]], source traces in
-   [[Developer Code Guide]], and validation procedure in [[Build and Testing]].
-6. Run `python scripts/wiki/validate_wiki.py` before publication.
+- production moderation authority;
+- disabling or removing LiteBans;
+- skipping the shadow/acceptance gates;
+- destructive provider testing on live data;
+- publishing private evidence or credentials;
+- claiming Java/Bedrock/Folia/provider compatibility beyond the environment actually exercised.
