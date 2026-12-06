@@ -58,7 +58,7 @@ Primary areas:
 - `persistence/src/main/resources/db/migration/V18__cheat_tester_session_journal.sql`
 - nearby Paper/domain/integration tests
 
-The repository's overall Flyway history has since advanced to V19; V18 remains the migration that owns Cheat Tester journal state.
+The highest merged Flyway version is V31; V18 remains the migration that owns Cheat Tester journal state.
 
 Procedure and exact controls: [[Cheat Tester]].
 
@@ -184,3 +184,9 @@ Use [[Code Review Guide]] for the cross-cutting checklist and [[Build and Testin
 - [[Developer Code Guide]] — detailed source traces.
 - [[Code Review Guide]] — scheduler, player-state, persistence and privacy review.
 - [[Build and Testing]] — evidence limits and runtime acceptance.
+
+## Patrol, preferences and investigation flags
+
+Current merged source includes audited player investigation flags (V24), remembered vanish (V26) and Staff preferences (V27). The investigation command surface includes `/staffflags list <player>` and separately authorized flag creation/resolution. The source also contains permission-gated local activity observations, patrol history and staff-tool configuration. See the [investigation guide](https://github.com/wsg138/EnthusiaStaff/blob/main/docs/investigation-tools.md) for design/commands and current merged code/config for activation. Do not treat a flag or local activity observation as proof of cheating.
+
+Helpers remain visible in Staff Mode. Staff Mode tool inventory and tab presentation have explicit controls; current rank, active session and permissions govern their use. Recent recovery and flag-repair fixes do not remove the need for actual restoration verification. See [[Staff Handbook]] and [[Staff-Mode-Vanish-and-Freeze]].

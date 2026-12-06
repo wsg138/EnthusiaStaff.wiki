@@ -21,6 +21,7 @@ For implementation status and source files, use [[Staff Tools, Investigations, a
 /freeze list
 /unfreeze <player> <reason> CONFIRM
 /stafftools
+/stafftools help
 /stafftools random
 /stafftools spectate <player>
 /cheattester ...
@@ -34,11 +35,23 @@ Enter or leave with:
 
 ```text
 /staff
+/staff -v
+/staff vanish
+/staff -nv
+/staff visible
+/staff recover
 ```
+
+Bare `/staff` restores the remembered vanish preference for vanish-capable ranks. `-v` / `vanish` enters vanished, while
+`-nv` / `visible` enters visible. **Helpers are always visible and cannot enter full vanish**; a Helper's old remembered or explicit vanish choice is forced visible. `/staff recover` retains its existing durable snapshot-recovery role.
 
 Staff mode durably records the normal player state **before** applying the temporary staff profile. That saved state is the recovery authority for inventory, armor, offhand, XP, health/hunger, effects, location/server, game mode, flight and other owned state.
 
 Entry should fail closed when combat safety, storage, worker capacity, or durable snapshot creation cannot be proved. A reconnect or restart recovers the existing durable session rather than creating a new “normal” snapshot from temporary staff state.
+
+Fresh Staff Mode entry resolves visibility in this order: explicit command override, remembered preference, then first-use default of vanish ON. Helper is the exception: Helper entry is always forced visible and cannot enable vanish through an old preference, an explicit `-v`, a direct permission grant, or a transferred/persisted vanish snapshot. The preference is loaded before Staff Mode activation and the resolved choice is staged for the normal serialized vanish path. If the visibility choice cannot be persisted/applied, the fresh session leaves Staff Mode through normal snapshot restoration; failed restoration retains the existing recovery protections. Recovery and cross-server resume paths preserve allowed visibility state rather than bypassing current rank policy.
+
+Mod, Developer, Admin, and Founder require an active Staff Mode session for normal vanish unless an explicitly unrestricted identity path applies. Helper has no full-vanish authority. Leaving Staff Mode disables the live vanish state but preserves the staff member's last intentional vanish preference for a later vanish-capable rank.
 
 ### Before entering
 
@@ -48,6 +61,26 @@ Entry should fail closed when combat safety, storage, worker capacity, or durabl
 - Do not enter while status/verification reports a storage or recovery blocker.
 
 Staff mode must never be used to escape combat, travel for normal play, protect ordinary items, find bases, or gain gameplay information.
+
+### Game mode while Staff Mode is active
+
+Staff Mode, vanish, and real game mode are separate states. The entry profile starts
+Developer/Admin/Founder in Creative, Mod in protected Survival, and Helper in
+Spectator. After activation:
+
+- Developer, Admin, and Founder may freely use any normal Bukkit/Paper game mode,
+  including Survival, Creative, Adventure, and Spectator.
+- Helper and Mod may use only protected Survival or Spectator; they cannot enter
+  Creative or Adventure while Staff Mode is active.
+- Developer is a technical testing role: world/container interaction, Ender
+  mutation, and combat testing remain available while on duty and are audit-logged.
+  This does not elevate Developer into Mod/Admin punishment or approval authority.
+
+Changing game mode does not enter/leave Staff Mode and does not toggle vanish.
+The selected mode is the real Bukkit/Paper game mode. Spectator block phasing comes
+from actual Spectator mode; vanish itself does not add no-clip to Survival,
+Creative, or Adventure. When Staff Mode exits, the exact pre-Staff game mode from
+the durable snapshot is restored with the rest of the saved state.
 
 ## Staff hotbar
 
@@ -61,7 +94,7 @@ The operational hotbar routes into existing commands/services; possessing the it
 | 4 | Reports | Open report management | `/reports` |
 | 5 | Cheat Tester | Cycle/run bounded evidence probes | `/cheattester ...` |
 | 6 | Follow / Spectate | Follow an eligible player | `/stafftools spectate <player>` |
-| 7 | Vanish | Toggle normal vanish path | `/vanish` |
+| 7 | Vanish | Toggle normal vanish path (Mod/Developer/Admin/Founder only) | `/vanish` |
 | 8 | Staff Chat | Toggle configured staff channel | `/staffchat` |
 | 9 | Staff Tools Menu | Show available actions | `/stafftools` |
 
@@ -91,7 +124,9 @@ Random-teleport/cooldown settings under `staff-tools` are restart-owned; `/estaf
 
 `/stafftools spectate <player>` and the hotbar action share one path. The target must be an eligible player on the current backend and the target location is captured on the target's owning scheduler before the staff teleport.
 
-Do not weaken the staff member's required profile/game mode merely to force spectating. A safe refusal is preferable to cross-thread or state-ownership shortcuts.
+Follow / Spectate does not own the staff member's game mode. It must not silently
+toggle Staff Mode or vanish, and lower-rank game-mode restrictions still apply. A
+safe refusal is preferable to cross-thread or state-ownership shortcuts.
 
 ## Cheat Tester
 
@@ -109,7 +144,7 @@ Toggle with:
 /vanish
 ```
 
-Use vanish only when visible staff presence would interfere with a legitimate investigation. Vanish is separately durable from staff mode and uses a rank-aware visibility policy.
+Use vanish only when visible staff presence would interfere with a legitimate investigation. Helpers cannot use full vanish and remain visible in Staff Mode. For Mod, Developer, Admin, and Founder, live vanish is session-bound and uses a rank-aware visibility policy. An intentional `/vanish` change updates the durable preference used by the next bare `/staff` entry; automatic exit/rank reconciliation must not overwrite that preference.
 
 Important limitation: hiding an entity through Paper does not automatically prove invisibility from every plugin, command suggestion, tab implementation, voice/chat provider, sound/particle effect, analytics surface or external API. Those are separate integration surfaces.
 
@@ -156,6 +191,16 @@ Stop the workflow and escalate when:
 Record the backend, player UUID, session/operation ID where available, time, exact error and what already happened. Do not clear durable rows or locks manually.
 
 ## Permissions and authority
+
+### Snapshot recovery
+
+Quitting does not discard the original snapshot. Rejoin the owning backend and use `/staff recover` when recovery remains pending. A stranded session may return only to its owning backend, including while its durable state still reads ACTIVE during reconnect processing; it cannot leave that backend until restoration is verified.
+
+The owning backend's console can request `staff recover <online-player>`. Targeted recovery is console-only and does not delete a snapshot or bypass verification. Invalid command arguments do not toggle staff mode.
+
+Restoration first verifies the original snapshot's SHA-256 integrity. It then compares every decoded saved field with freshly captured runtime state, including ordered inventory slots and item amounts/metadata, effects, location, experience, health and interaction flags. Equivalent serializer ordering and complete yaw rotations do not require identical serialized bytes. An actual mismatch retains recovery and logs only the differing field names; never clear the lock manually.
+
+The invulnerability value is the stored entity flag paired with Bukkit's setter. Paper's computed damage-immunity getter also treats removed entities as immune, which can produce a false restoration mismatch during teleport processing. The reader is isolated to the verified Mojang-mapped Paper runtime methods and fails closed if those methods are unavailable. A failed restore remains available for a subsequent `/staff recover` attempt.
 
 The relevant command/tool permissions are listed in [[Commands and Permissions]]. Rank semantics are explained in [[Roles and Permissions|Rank-Authority]].
 
